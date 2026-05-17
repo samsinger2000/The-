@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OP60 — منصة التداول الذكي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&family=JetBrains+Mono:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #060608;
+  --bg2:    #0c0c10;
+  --bg3:    #111118;
+  --bg4:    #16161f;
+  --panel:  #0a0a0e;
+
+  --g:      #00ff88;   /* green */
+  --r:      #ff3860;   /* red */
+  --b:      #4f8eff;   /* blue accent */
+  --y:      #ffd060;   /* gold/yellow */
+
+  --text:   #d8dde8;
+  --text2:  #707a8f;
+  --text3:  #3a4052;
+  --white:  #f0f2f8;
+
+  --border: rgba(255,255,255,0.055);
+  --border2:rgba(255,255,255,0.12);
+  --border3:rgba(255,255,255,0.22);
+
+  --font:  'Tajawal', sans-serif;
+  --mono:  'JetBrains Mono', monospace;
+
+  --rad:   8px;
+  --rad2:  12px;
+  --rad3:  16px;
+
+  --sh: 0 0 0 1px var(--border);
+  --sh2: 0 4px 24px rgba(0,0,0,0.6);
+  --glow-g: 0 0 20px rgba(0,255,136,0.15);
+  --glow-b: 0 0 20px rgba(79,142,255,0.15);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+
+body {
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  font-size:14px;
+  line-height:1.6;
+}
+
+/* subtle noise grain overlay */
+body::after {
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:9999;
+  opacity:.4;
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text3);}
+
+/* ─── NOTIFICATION ─── */
+.notif {
+  position:fixed;top:72px;left:50%;transform:translateX(-50%) translateY(-8px);
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:var(--rad2);padding:10px 22px;
+  display:flex;align-items:center;gap:10px;
+  z-index:5000;opacity:0;pointer-events:none;
+  transition:all .35s cubic-bezier(.16,1,.3,1);
+  font-size:13px;font-weight:500;
+  box-shadow:var(--sh2);
+  white-space:nowrap;
+}
+.notif.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ─── HEADER ─── */
+header {
+  position:sticky;top:0;z-index:100;
+  height:56px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;
+  background:rgba(6,6,8,0.94);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(24px);
+}
+
+.logo {
+  display:flex;align-items:center;gap:10px;
+}
+.logo-mark {
+  font-family:var(--mono);
+  font-size:18px;font-weight:700;letter-spacing:-0.5px;
+  color:var(--white);
+  background:var(--bg3);
+  border:1px solid var(--border2);
+  padding:4px 12px;border-radius:6px;
+  position:relative;
+  overflow:hidden;
+}
+.logo-mark::before {
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(79,142,255,0.08),transparent);
+}
+.logo-tag {
+  font-size:10px;color:var(--text3);
+  letter-spacing:.15em;text-transform:uppercase;
+  font-family:var(--mono);
+}
+
+.header-nav {
+  display:flex;align-items:center;gap:2px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--rad);padding:4px;
+}
+.hn-item {
+  font-size:12px;font-weight:600;color:var(--text2);
+  padding:6px 16px;border-radius:6px;
+  cursor:pointer;transition:all .2s;
+  user-select:none;
+}
+.hn-item:hover{color:var(--text);}
+.hn-item.active{background:var(--bg4);color:var(--white);box-shadow:var(--sh);}
+
+.header-right{display:flex;align-items:center;gap:10px;}
+
+.status-pill {
+  display:flex;align-items:center;gap:7px;
+  background:rgba(0,255,136,0.06);
+  border:1px solid rgba(0,255,136,0.18);
+  border-radius:100px;padding:5px 14px;
+  font-size:11px;font-weight:700;color:var(--g);
+  font-family:var(--mono);letter-spacing:.03em;
+}
+.dot-live{width:5px;height:5px;background:var(--g);border-radius:50%;animation:blink 1.8s ease infinite;}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 0 rgba(0,255,136,0);}50%{opacity:.4;box-shadow:0 0 6px rgba(0,255,136,.5);}}
+
+.hbtn {
+  height:34px;padding:0 16px;
+  border-radius:var(--rad);border:1px solid var(--border2);
+  background:transparent;color:var(--text);
+  font-family:var(--font);font-size:12px;font-weight:600;
+  cursor:pointer;transition:all .2s;
+}
+.hbtn:hover{background:var(--bg3);border-color:var(--border3);}
+.hbtn.solid{background:var(--white);color:#000;border-color:transparent;}
+.hbtn.solid:hover{background:#d4d8e8;}
+
+/* ─── LAYOUT ─── */
+.layout {
+  display:grid;
+  grid-template-columns:220px 1fr 260px;
+  min-height:calc(100vh - 56px);
+}
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  background:var(--panel);
+  border-left:1px solid var(--border);
+  padding:16px 0;
+  display:flex;flex-direction:column;
+  gap:0;
+  overflow-y:auto;
+}
+
+.sb-section{padding:0 10px;margin-bottom:6px;}
+.sb-label {
+  font-size:9px;color:var(--text3);
+  font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+  font-family:var(--mono);
+  padding:6px 10px 8px;display:block;
+}
+
+.sb-item {
+  display:flex;align-items:center;gap:9px;
+  padding:9px 12px;border-radius:var(--rad);
+  font-size:12.5px;font-weight:600;color:var(--text2);
+  cursor:pointer;transition:all .15s;
+  user-select:none;
+  position:relative;
+}
+.sb-item:hover{background:rgba(255,255,255,0.04);color:var(--text);}
+.sb-item.active{background:rgba(255,255,255,0.06);color:var(--white);}
+.sb-item.active::before {
+  content:'';
+  position:absolute;right:0;top:25%;bottom:25%;
+  width:2px;background:var(--b);border-radius:2px;
+}
+.sb-ic{font-size:14px;width:20px;text-align:center;opacity:.8;}
+
+.sb-divider{height:1px;background:var(--border);margin:10px 10px;}
+
+/* Feature toggles */
+.feat-tog {
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 12px;border-radius:var(--rad);
+  font-size:11.5px;font-weight:600;color:var(--text2);
+  cursor:pointer;transition:all .15s;
+  gap:8px;
+}
+.feat-tog:hover{background:rgba(255,255,255,0.03);color:var(--text);}
+.feat-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+.tog {
+  width:32px;height:18px;
+  background:var(--bg4);
+  border:1px solid var(--border2);
+  border-radius:100px;
+  position:relative;cursor:pointer;
+  transition:background .25s,border-color .25s;
+  flex-shrink:0;
+}
+.tog.on{background:rgba(0,255,136,0.25);border-color:rgba(0,255,136,0.4);}
+.tog-knob {
+  position:absolute;top:2px;right:2px;
+  width:12px;height:12px;border-radius:50%;
+  background:var(--text3);
+  transition:all .25s cubic-bezier(.16,1,.3,1);
+}
+.tog.on .tog-knob{right:auto;left:2px;background:var(--g);}
+
+/* Sidebar pair list */
+.sb-pair {
+  display:flex;justify-content:space-between;align-items:center;
+  padding:7px 12px;border-radius:var(--rad);
+  font-size:12px;cursor:pointer;
+  transition:background .15s;
+}
+.sb-pair:hover{background:rgba(255,255,255,0.04);}
+.sp-name{font-weight:700;color:var(--white);font-family:var(--mono);font-size:11px;}
+.sp-ch{font-family:var(--mono);font-size:10px;font-weight:600;}
+
+/* ─── CENTER ─── */
+.center{padding:20px;overflow-y:auto;background:var(--bg);}
+
+/* Stats row */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+.stat-card {
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--rad2);
+  padding:16px 18px;
+  transition:border-color .2s,transform .2s;
+  cursor:default;
+}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-1px);}
+.sc-label {
+  font-size:9px;color:var(--text3);
+  font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+  font-family:var(--mono);margin-bottom:10px;
+}
+.sc-val {
+  font-family:var(--mono);font-size:26px;font-weight:700;
+  color:var(--white);line-height:1;margin-bottom:5px;
+}
+.sc-val.up{color:var(--g);}
+.sc-val.dn{color:var(--r);}
+.sc-sub{font-size:10px;color:var(--text3);}
+
+/* Auto-trade card */
+.auto-card {
+  background:var(--bg2);
+  border:1px solid var(--border2);
+  border-radius:var(--rad3);
+  padding:18px 20px;
+  margin-bottom:18px;
+  position:relative;overflow:hidden;
+}
+.auto-card::before {
+  content:'';position:absolute;
+  top:-60px;left:-60px;
+  width:200px;height:200px;
+  background:radial-gradient(circle,rgba(79,142,255,0.07),transparent 70%);
+  pointer-events:none;
+}
+.auto-card::after {
+  content:'';position:absolute;
+  bottom:-40px;right:-40px;
+  width:160px;height:160px;
+  background:radial-gradient(circle,rgba(0,255,136,0.05),transparent 70%);
+  pointer-events:none;
+}
+.ac-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;position:relative;}
+.ac-title{font-size:13px;font-weight:900;color:var(--white);letter-spacing:.08em;font-family:var(--mono);}
+.ac-badge{
+  font-size:9px;font-weight:700;letter-spacing:.12em;
+  padding:3px 10px;border-radius:4px;text-transform:uppercase;
+  font-family:var(--mono);
+}
+.ac-badge.on{background:rgba(0,255,136,0.12);color:var(--g);border:1px solid rgba(0,255,136,0.25);}
+.ac-badge.off{background:rgba(255,56,96,0.1);color:var(--r);border:1px solid rgba(255,56,96,0.2);}
+.ac-desc{font-size:12px;color:var(--text2);line-height:1.8;margin-bottom:14px;position:relative;}
+.ac-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;position:relative;}
+.ac-stat{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--rad);padding:12px;text-align:center;
+}
+.acs-val{font-family:var(--mono);font-size:17px;font-weight:700;color:var(--white);}
+.acs-val.up{color:var(--g);}
+.acs-label{font-size:9px;color:var(--text3);margin-top:3px;letter-spacing:.1em;text-transform:uppercase;}
+
+/* Market tabs */
+.mkt-tabs {
+  display:flex;gap:0;
+  border:1px solid var(--border);border-radius:var(--rad);
+  overflow:hidden;margin-bottom:16px;
+  background:var(--bg2);
+}
+.mkt-tab {
+  flex:1;padding:9px;text-align:center;
+  font-size:11.5px;font-weight:700;color:var(--text2);
+  cursor:pointer;transition:all .15s;background:transparent;border:none;
+  font-family:var(--font);letter-spacing:.03em;
+}
+.mkt-tab:not(:last-child){border-left:1px solid var(--border);}
+.mkt-tab:hover{color:var(--text);background:rgba(255,255,255,0.03);}
+.mkt-tab.active{background:var(--bg4);color:var(--white);}
+
+/* AI Box */
+.ai-box {
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--rad3);
+  padding:18px 20px;
+  margin-bottom:18px;
+}
+.box-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;}
+.bh-title{font-size:11px;font-weight:700;color:var(--white);letter-spacing:.1em;text-transform:uppercase;font-family:var(--mono);}
+.bh-sub{font-size:10px;color:var(--text3);margin-top:3px;font-family:var(--mono);}
+
+/* TF tabs */
+.tf-tabs{display:flex;gap:4px;}
+.tf-tab {
+  padding:5px 10px;border-radius:6px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--text3);font-family:var(--mono);
+  font-size:10px;font-weight:600;cursor:pointer;transition:all .15s;
+}
+.tf-tab:hover{color:var(--text2);border-color:var(--border2);}
+.tf-tab.active{border-color:var(--b);color:var(--b);background:rgba(79,142,255,0.08);}
+
+/* Pair tabs */
+.pair-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px;}
+.pair-tab {
+  padding:5px 13px;border-radius:6px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--text2);font-family:var(--mono);
+  font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;
+}
+.pair-tab:hover{border-color:var(--border2);color:var(--text);}
+.pair-tab.active{border-color:var(--white);background:var(--white);color:#000;}
+
+/* Chart */
+.chart-wrap {
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:var(--rad);
+  height:190px;margin-bottom:14px;
+  position:relative;overflow:hidden;
+}
+.chart-wrap canvas{display:block;}
+.chart-badge {
+  position:absolute;top:10px;right:12px;
+  font-family:var(--mono);font-size:13px;font-weight:700;color:var(--white);
+  background:rgba(0,0,0,0.65);
+  border:1px solid var(--border);
+  padding:4px 12px;border-radius:6px;
+  backdrop-filter:blur(8px);
+}
+
+/* Signal card */
+.sig-card {
+  border-radius:var(--rad);
+  padding:14px 18px;
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:14px;gap:12px;
+}
+.sig-card.buy{background:rgba(0,255,136,0.04);border:1px solid rgba(0,255,136,0.18);}
+.sig-card.sell{background:rgba(255,56,96,0.04);border:1px solid rgba(255,56,96,0.18);}
+.sig-left{display:flex;align-items:center;gap:14px;}
+.sig-badge{
+  font-family:var(--mono);font-size:12px;font-weight:700;
+  padding:7px 18px;border-radius:6px;letter-spacing:.1em;
+}
+.sig-badge.buy{background:var(--g);color:#000;}
+.sig-badge.sell{background:var(--r);color:#fff;}
+.sig-pair{font-size:15px;font-weight:700;color:var(--white);font-family:var(--mono);}
+.sig-meta{font-size:10px;color:var(--text3);margin-top:3px;}
+.sig-levels{display:flex;gap:20px;}
+.lvl{text-align:center;}
+.lvl-lbl{font-size:8px;color:var(--text3);letter-spacing:.15em;text-transform:uppercase;font-family:var(--mono);}
+.lvl-val{font-family:var(--mono);font-size:13px;font-weight:700;margin-top:4px;}
+.lvl-e{color:var(--white);}
+.lvl-t{color:var(--g);}
+.lvl-s{color:var(--r);}
+
+/* Indicators */
+.ind-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px;}
+.ind-card{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--rad);padding:11px 12px;
+  text-align:center;transition:border-color .2s;
+}
+.ind-card:hover{border-color:var(--border2);}
+.ind-name{font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.15em;font-family:var(--mono);margin-bottom:5px;}
+.ind-val{font-family:var(--mono);font-size:13px;font-weight:700;}
+.ind-sig{font-size:9px;font-weight:700;margin-top:3px;}
+
+/* Analyze button */
+.analyze-btn {
+  width:100%;padding:13px;
+  background:var(--white);color:#000;
+  border:none;border-radius:var(--rad);
+  font-family:var(--font);font-size:14px;font-weight:900;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  transition:all .2s;
+  letter-spacing:.04em;
+  position:relative;overflow:hidden;
+}
+.analyze-btn::before {
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,0.12) 50%,transparent 100%);
+  transform:translateX(-100%);
+  transition:transform .6s;
+}
+.analyze-btn:hover::before{transform:translateX(100%);}
+.analyze-btn:hover{background:#d0d4e4;transform:translateY(-1px);box-shadow:0 6px 24px rgba(255,255,255,0.1);}
+.analyze-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.spinner{width:15px;height:15px;border:2px solid rgba(0,0,0,0.2);border-top-color:#000;border-radius:50%;animation:spin .7s linear infinite;display:none;}
+
+/* Image analysis */
+.img-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rad3);padding:18px 20px;margin-bottom:18px;}
+.upload-zone {
+  border:1.5px dashed var(--border2);
+  border-radius:var(--rad2);padding:28px;text-align:center;
+  cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+  background:var(--bg3);
+}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--b);background:rgba(79,142,255,0.04);}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upload-icon{font-size:30px;margin-bottom:8px;}
+.upload-text{font-size:13px;font-weight:700;color:var(--white);margin-bottom:3px;}
+.upload-sub{font-size:10px;color:var(--text3);}
+.preview-img{width:100%;max-height:200px;object-fit:contain;border-radius:var(--rad);margin-top:12px;border:1px solid var(--border);}
+
+.ai-result-box {
+  background:var(--bg3);border:1px solid var(--border);border-radius:var(--rad2);
+  padding:16px;margin-top:12px;display:none;
+}
+.ai-result-box.show{display:block;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+.result-sig{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:7px 16px;border-radius:6px;font-weight:700;
+  font-family:var(--mono);font-size:14px;
+  margin-bottom:12px;letter-spacing:.05em;
+}
+.rs-buy{background:var(--g);color:#000;}
+.rs-sell{background:var(--r);color:#fff;}
+.result-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);}
+.result-row:last-of-type{border:none;}
+.rr-l{color:var(--text2);font-size:11px;}
+.rr-v{font-family:var(--mono);font-size:11px;font-weight:700;}
+
+/* History */
+.history-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rad3);overflow:hidden;}
+.hbx-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 18px;border-bottom:1px solid var(--border);
+}
+.hbx-title{font-size:10px;font-weight:700;color:var(--text2);letter-spacing:.15em;text-transform:uppercase;font-family:var(--mono);}
+.h-head,.h-row{
+  display:grid;
+  grid-template-columns:1fr 60px 90px 90px 90px 70px 60px;
+  padding:9px 18px;align-items:center;gap:4px;
+}
+.h-head{background:var(--bg3);border-bottom:1px solid var(--border);font-size:9px;color:var(--text3);font-weight:700;letter-spacing:.15em;text-transform:uppercase;font-family:var(--mono);}
+.h-row{border-bottom:1px solid rgba(255,255,255,0.025);font-size:11px;transition:background .12s;}
+.h-row:hover{background:rgba(255,255,255,0.02);}
+.h-row:last-child{border:none;}
+
+.badge{padding:3px 8px;border-radius:4px;font-size:9px;font-weight:700;font-family:var(--mono);letter-spacing:.06em;}
+.b-buy{background:rgba(0,255,136,0.1);color:var(--g);border:1px solid rgba(0,255,136,0.2);}
+.b-sell{background:rgba(255,56,96,0.1);color:var(--r);border:1px solid rgba(255,56,96,0.2);}
+.b-win{background:rgba(0,255,136,0.07);color:var(--g);}
+.b-lose{background:rgba(255,56,96,0.07);color:var(--r);}
+.b-open{background:rgba(255,208,96,0.08);color:var(--y);}
+
+/* ─── RIGHT PANEL ─── */
+.right-panel {
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  padding:16px;
+  overflow-y:auto;
+  display:flex;flex-direction:column;gap:18px;
+}
+.rp-title{
+  font-size:9px;font-weight:700;color:var(--text3);
+  letter-spacing:.18em;text-transform:uppercase;font-family:var(--mono);
+  padding-bottom:9px;border-bottom:1px solid var(--border);margin-bottom:12px;
+}
+
+/* Credits */
+.credit-display{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--rad2);padding:14px;text-align:center;
+  position:relative;overflow:hidden;
+}
+.credit-display::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 0%,rgba(79,142,255,0.08),transparent 60%);
+}
+.cr-val{font-family:var(--mono);font-size:32px;font-weight:700;color:var(--white);position:relative;}
+.cr-label{font-size:10px;color:var(--text3);margin-top:4px;position:relative;font-family:var(--mono);}
+.cr-btn{
+  width:100%;padding:8px;margin-top:10px;
+  background:transparent;color:var(--text);border:1px solid var(--border2);
+  border-radius:var(--rad);font-family:var(--font);font-size:12px;font-weight:600;
+  cursor:pointer;transition:all .2s;
+}
+.cr-btn:hover{background:var(--bg4);border-color:var(--border3);}
+
+/* Plan cards */
+.plan-card{
+  border:1px solid var(--border);border-radius:var(--rad2);padding:13px;
+  margin-bottom:7px;cursor:pointer;transition:all .15s;
+  position:relative;
+}
+.plan-card:hover{border-color:var(--border2);}
+.plan-card.active{border-color:var(--border3);background:rgba(255,255,255,0.02);}
+.plan-card.active::after{content:'✓';position:absolute;left:13px;top:13px;color:var(--white);font-size:12px;font-weight:700;}
+.plan-name{font-size:12px;font-weight:700;color:var(--white);margin-bottom:4px;}
+.plan-price{font-family:var(--mono);font-size:17px;font-weight:700;margin-bottom:5px;}
+.plan-price span{font-size:10px;color:var(--text3);}
+.plan-free{color:var(--g);}
+.plan-feats{font-size:10px;color:var(--text2);line-height:1.9;}
+.buy-btn{
+  width:100%;padding:9px;background:var(--white);color:#000;
+  border:none;border-radius:var(--rad);font-family:var(--font);
+  font-size:12px;font-weight:700;cursor:pointer;margin-top:8px;
+  transition:all .2s;
+}
+.buy-btn:hover{background:#d0d4e4;}
+
+/* Security */
+.sec-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rad2);padding:13px;}
+.sec-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);}
+.sec-row:last-child{border:none;padding-bottom:0;}
+.sec-label{font-size:11.5px;font-weight:600;color:var(--white);}
+.sec-sub{font-size:9px;color:var(--text3);margin-top:2px;}
+
+/* Agent settings */
+.ag-setting{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);}
+.ag-setting:last-child{border:none;}
+.ag-label{font-size:11.5px;font-weight:600;color:var(--text);}
+.ag-sub{font-size:9px;color:var(--text3);margin-top:2px;}
+.ag-val{
+  font-family:var(--mono);font-size:11px;color:var(--white);
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:5px;padding:4px 10px;cursor:pointer;
+  transition:border-color .2s;white-space:nowrap;
+}
+.ag-val:hover{border-color:var(--border3);}
+
+/* Strength bars */
+.str-item{margin-bottom:9px;}
+.str-row{display:flex;justify-content:space-between;font-size:10px;margin-bottom:4px;font-weight:600;font-family:var(--mono);}
+.str-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.str-fill{height:100%;border-radius:2px;transition:width 1.2s cubic-bezier(.16,1,.3,1);}
+
+/* Animations on load */
+.fade-in{opacity:0;transform:translateY(6px);animation:fadeIn .4s ease forwards;}
+.fade-in:nth-child(1){animation-delay:.05s;}
+.fade-in:nth-child(2){animation-delay:.1s;}
+.fade-in:nth-child(3){animation-delay:.15s;}
+.fade-in:nth-child(4){animation-delay:.2s;}
+
+@media(max-width:1100px){
+  .layout{grid-template-columns:200px 1fr;}
+  .right-panel{display:none;}
+}
+@media(max-width:700px){
+  .layout{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  .stats-row{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="notif" id="notif">
+  <span id="notif-icon">✓</span>
+  <span id="notif-text">تم</span>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">OP60</div>
+    <div class="logo-tag">AI Trading Platform</div>
+  </div>
+  <div class="header-nav">
+    <div class="hn-item active" onclick="setNav(this)">لوحة التحكم</div>
+    <div class="hn-item" onclick="setNav(this)">التحليل</div>
+    <div class="hn-item" onclick="setNav(this)">الإشارات</div>
+    <div class="hn-item" onclick="setNav(this)">المحفظة</div>
+    <div class="hn-item" onclick="setNav(this)">الإعدادات</div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill"><div class="dot-live"></div>JustMarkets متصل</div>
+    <button class="hbtn" onclick="showNotif('🔔','لا توجد إشعارات جديدة')">🔔</button>
+    <button class="hbtn solid">حسابي</button>
+  </div>
+</header>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sb-section">
+    <span class="sb-label">القائمة</span>
+    <div class="sb-item active" onclick="setSbNav(this)"><span class="sb-ic">◈</span>لوحة التحكم</div>
+    <div class="sb-item" onclick="setSbNav(this)"><span class="sb-ic">◎</span>AI Auto Trading</div>
+    <div class="sb-item" onclick="setSbNav(this)"><span class="sb-ic">◐</span>تحليل الشارت</div>
+    <div class="sb-item" onclick="setSbNav(this)"><span class="sb-ic">◑</span>إشارات مباشرة</div>
+    <div class="sb-item" onclick="setSbNav(this)"><span class="sb-ic">□</span>سجل الصفقات</div>
+    <div class="sb-item" onclick="setSbNav(this)"><span class="sb-ic">△</span>إدارة المخاطر</div>
+  </div>
+
+  <div class="sb-divider"></div>
+
+  <div class="sb-section">
+    <span class="sb-label">الميزات</span>
+    <div class="feat-tog" onclick="toggleFeat(this)">
+      <span class="feat-name">🤖 AI Auto Trading</span>
+      <div class="tog on"><div class="tog-knob"></div></div>
+    </div>
+    <div class="feat-tog" onclick="toggleFeat(this)">
+      <span class="feat-name">📊 تحليل حي</span>
+      <div class="tog on"><div class="tog-knob"></div></div>
+    </div>
+    <div class="feat-tog" onclick="toggleFeat(this)">
+      <span class="feat-name">🔔 إشعارات</span>
+      <div class="tog on"><div class="tog-knob"></div></div>
+    </div>
+    <div class="feat-tog" onclick="toggleFeat(this)">
+      <span class="feat-name">⚡ سبوت + فيوتشر</span>
+      <div class="tog"><div class="tog-knob"></div></div>
+    </div>
+    <div class="feat-tog" onclick="toggleFeat(this)">
+      <span class="feat-name">🛡️ تحقق بخطوتين</span>
+      <div class="tog"><div class="tog-knob"></div></div>
+    </div>
+    <div class="feat-tog" onclick="toggleFeat(this)">
+      <span class="feat-name">🧠 ذاكرة Agent</span>
+      <div class="tog on"><div class="tog-knob"></div></div>
+    </div>
+  </div>
+
+  <div class="sb-divider"></div>
+
+  <div class="sb-section">
+    <span class="sb-label">الأزواج</span>
+    <div id="sb-pairs"></div>
+  </div>
+</div>
+
+<!-- CENTER -->
+<div class="center">
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card fade-in">
+      <div class="sc-label">نسبة النجاح</div>
+      <div class="sc-val up" id="s-win">78%</div>
+      <div class="sc-sub">▲ هذا الأسبوع</div>
+    </div>
+    <div class="stat-card fade-in">
+      <div class="sc-label">إجمالي الإشارات</div>
+      <div class="sc-val" id="s-total">47</div>
+      <div class="sc-sub">منذ البداية</div>
+    </div>
+    <div class="stat-card fade-in">
+      <div class="sc-label">ربح الشهر</div>
+      <div class="sc-val up" id="s-profit">+342</div>
+      <div class="sc-sub">pip</div>
+    </div>
+    <div class="stat-card fade-in">
+      <div class="sc-label">صفقات مفتوحة</div>
+      <div class="sc-val" id="s-open">3</div>
+      <div class="sc-sub">جارية الآن</div>
+    </div>
+  </div>
+
+  <!-- Auto Trade -->
+  <div class="auto-card">
+    <div class="ac-header">
+      <div class="ac-title">⚡ AI AUTO TRADING</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="ac-badge on" id="auto-badge">مفعّل</div>
+        <div class="tog on" id="auto-tog" onclick="toggleAuto(this)"><div class="tog-knob"></div></div>
+      </div>
+    </div>
+    <div class="ac-desc">
+      الذكاء الاصطناعي يتداول نيابةً عنك بالكامل — يدخل الصفقات، يغلقها، يعدّلها، ويدير المخاطر تلقائياً.
+    </div>
+    <div class="ac-stats">
+      <div class="ac-stat"><div class="acs-val up">+18.4%</div><div class="acs-label">عائد الشهر</div></div>
+      <div class="ac-stat"><div class="acs-val">0.8%</div><div class="acs-label">المخاطرة</div></div>
+      <div class="ac-stat"><div class="acs-val up">94%</div><div class="acs-label">دقة التنفيذ</div></div>
+    </div>
+  </div>
+
+  <!-- Market tabs -->
+  <div class="mkt-tabs">
+    <button class="mkt-tab active" onclick="setMkt(this)">سبوت SPOT</button>
+    <button class="mkt-tab" onclick="setMkt(this)">فيوتشر FUTURES</button>
+    <button class="mkt-tab" onclick="setMkt(this)">فوركس FOREX</button>
+  </div>
+
+  <!-- AI Analysis -->
+  <div class="ai-box">
+    <div class="box-header">
+      <div>
+        <div class="bh-title">🧠 محرك التحليل</div>
+        <div class="bh-sub" id="box-sub">EUR/USD · H1 · ثقة AI: 84%</div>
+      </div>
+      <div class="tf-tabs">
+        <button class="tf-tab" onclick="setTf(this)">M5</button>
+        <button class="tf-tab" onclick="setTf(this)">M15</button>
+        <button class="tf-tab active" onclick="setTf(this)">H1</button>
+        <button class="tf-tab" onclick="setTf(this)">H4</button>
+        <button class="tf-tab" onclick="setTf(this)">D1</button>
+      </div>
+    </div>
+
+    <div class="pair-tabs">
+      <button class="pair-tab active" onclick="setPair(this,'EUR/USD')">EUR/USD</button>
+      <button class="pair-tab" onclick="setPair(this,'GBP/USD')">GBP/USD</button>
+      <button class="pair-tab" onclick="setPair(this,'USD/JPY')">USD/JPY</button>
+      <button class="pair-tab" onclick="setPair(this,'XAU/USD')">XAU/USD</button>
+      <button class="pair-tab" onclick="setPair(this,'AUD/USD')">AUD/USD</button>
+      <button class="pair-tab" onclick="setPair(this,'USD/CAD')">USD/CAD</button>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="chart"></canvas>
+      <div class="chart-badge" id="chart-price">1.0842</div>
+    </div>
+
+    <div class="sig-card buy" id="sig-card">
+      <div class="sig-left">
+        <div class="sig-badge buy" id="sig-badge">BUY</div>
+        <div>
+          <div class="sig-pair" id="sig-pair">EUR/USD</div>
+          <div class="sig-meta" id="sig-meta">قوة الإشارة: عالية جداً · H1 · AI 84%</div>
+        </div>
+      </div>
+      <div class="sig-levels">
+        <div class="lvl"><div class="lvl-lbl">دخول</div><div class="lvl-val lvl-e" id="lvl-e">1.0842</div></div>
+        <div class="lvl"><div class="lvl-lbl">هدف</div><div class="lvl-val lvl-t" id="lvl-t">1.0890</div></div>
+        <div class="lvl"><div class="lvl-lbl">وقف</div><div class="lvl-val lvl-s" id="lvl-s">1.0810</div></div>
+      </div>
+    </div>
+
+    <div class="ind-grid" id="ind-grid"></div>
+
+    <button class="analyze-btn" id="analyze-btn" onclick="runAnalysis()">
+      <div class="spinner" id="spin"></div>
+      <span id="btn-txt">🔍 تحليل بالذكاء الاصطناعي</span>
+    </button>
+  </div>
+
+  <!-- Image Analysis -->
+  <div class="img-box">
+    <div class="box-header">
+      <div>
+        <div class="bh-title">📸 تحليل صورة الشارت</div>
+        <div class="bh-sub">ارفع صورة الشارت وسيحللها AI فوراً</div>
+      </div>
+    </div>
+    <div class="upload-zone" id="upload-zone"
+      ondragover="event.preventDefault();this.classList.add('drag')"
+      ondragleave="this.classList.remove('drag')"
+      ondrop="handleDrop(event)">
+      <input type="file" accept="image/*" onchange="handleImage(event)">
+      <div class="upload-icon">📊</div>
+      <div class="upload-text">ارفع صورة الشارت هنا</div>
+      <div class="upload-sub">اسحب وأفلت أو اضغط للاختيار · PNG, JPG, WEBP</div>
+    </div>
+    <img id="preview-img" class="preview-img" style="display:none">
+    <div style="margin-top:10px;display:none" id="analyze-img-wrap">
+      <button class="analyze-btn" id="analyze-img-btn" onclick="analyzeImage()">
+        <div class="spinner" id="img-spin"></div>
+        <span id="img-btn-txt">🧠 تحليل الصورة بالذكاء الاصطناعي</span>
+      </button>
+    </div>
+    <div class="ai-result-box" id="ai-result"><div id="result-content"></div></div>
+  </div>
+
+  <!-- History -->
+  <div class="history-box">
+    <div class="hbx-header">
+      <div class="hbx-title">سجل الإشارات</div>
+      <div style="font-size:10px;color:var(--text3);font-family:var(--mono)">آخر 24 ساعة</div>
+    </div>
+    <div class="h-head">
+      <div>الزوج</div><div>النوع</div><div>دخول</div><div>هدف</div><div>وقف</div><div>نتيجة</div><div>Pip</div>
+    </div>
+    <div id="history-rows"></div>
+  </div>
+
+</div><!-- center -->
+
+<!-- RIGHT PANEL -->
+<div class="right-panel">
+
+  <div>
+    <div class="rp-title">الكريدت والرصيد</div>
+    <div class="credit-display">
+      <div class="cr-val" id="credits">250</div>
+      <div class="cr-label">كريدت متاح</div>
+    </div>
+    <button class="cr-btn" onclick="buyCredits()">+ شراء كريدت إضافي</button>
+  </div>
+
+  <div>
+    <div class="rp-title">خطط الاشتراك</div>
+    <div class="plan-card" onclick="selectPlan(this)">
+      <div class="plan-name">تجريبي مجاني</div>
+      <div class="plan-price plan-free">$0 <span>/ 7 أيام</span></div>
+      <div class="plan-feats">• 10 إشارات يومياً<br>• تحليل أساسي<br>• زوج واحد</div>
+    </div>
+    <div class="plan-card active" onclick="selectPlan(this)">
+      <div class="plan-name">Pro ⭐</div>
+      <div class="plan-price">$49 <span>/ شهر</span></div>
+      <div class="plan-feats">• إشارات غير محدودة<br>• AI Auto Trading<br>• جميع الأزواج</div>
+    </div>
+    <div class="plan-card" onclick="selectPlan(this)">
+      <div class="plan-name">Elite 🔥</div>
+      <div class="plan-price">$149 <span>/ شهر</span></div>
+      <div class="plan-feats">• كل ميزات Pro<br>• Agent موسّع<br>• دعم VIP 24/7</div>
+    </div>
+    <button class="buy-btn" onclick="showNotif('✓','تم الاشتراك بنجاح!')">اشترك الآن</button>
+  </div>
+
+  <div>
+    <div class="rp-title">🛡️ الأمان</div>
+    <div class="sec-card">
+      <div class="sec-row">
+        <div><div class="sec-label">تحقق بخطوتين</div><div class="sec-sub">حماية إضافية</div></div>
+        <div class="tog" onclick="toggleTog(this)"><div class="tog-knob"></div></div>
+      </div>
+      <div class="sec-row">
+        <div><div class="sec-label">تشفير البيانات</div><div class="sec-sub">AES-256</div></div>
+        <div class="tog on" onclick="toggleTog(this)"><div class="tog-knob"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="rp-title">⚙️ إعدادات الـ Agent</div>
+    <div class="ag-setting">
+      <div><div class="ag-label">قوة التفكير</div><div class="ag-sub">مستوى التحليل</div></div>
+      <div class="ag-val" onclick="cycleVal(this,['منخفض','متوسط','عالي','أقصى'])">عالي</div>
+    </div>
+    <div class="ag-setting">
+      <div><div class="ag-label">قوة النموذج</div><div class="ag-sub">Claude Engine</div></div>
+      <div class="ag-val" onclick="cycleVal(this,['Sonnet','Opus','Max'])">Opus</div>
+    </div>
+    <div class="ag-setting">
+      <div><div class="ag-label">نسبة المخاطرة</div><div class="ag-sub">لكل صفقة</div></div>
+      <div class="ag-val" onclick="cycleVal(this,['0.5%','1%','1.5%','2%'])">1%</div>
+    </div>
+    <div class="ag-setting">
+      <div><div class="ag-label">ذاكرة Agent</div><div class="ag-sub">السياق المحفوظ</div></div>
+      <div class="ag-val" onclick="cycleVal(this,['32K','64K','128K'])">128K</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="rp-title">قوة العملات</div>
+    <div id="cur-strength"></div>
+  </div>
+
+</div>
+</div><!-- layout -->
+
+<script>
+const pairs=[
+  {name:'EUR/USD',price:'1.0842',ch:'+0.12%',up:true},
+  {name:'GBP/USD',price:'1.2731',ch:'-0.08%',up:false},
+  {name:'USD/JPY',price:'149.84',ch:'+0.21%',up:true},
+  {name:'XAU/USD',price:'2341.5',ch:'+0.45%',up:true},
+  {name:'AUD/USD',price:'0.6548',ch:'+0.09%',up:true},
+  {name:'USD/CAD',price:'1.3612',ch:'-0.03%',up:false},
+];
+const analysis={
+  'EUR/USD':{dir:'buy',entry:1.0842,tp:1.0890,sl:1.0810,conf:84,ind:[
+    {n:'RSI(14)',v:'42.3',s:'شراء',c:'var(--g)'},{n:'MACD',v:'+0.0012',s:'صاعد',c:'var(--g)'},
+    {n:'MA200',v:'1.0795',s:'أعلاه',c:'var(--g)'},{n:'Stoch',v:'28.4',s:'تشبع بيع',c:'var(--text2)'},
+    {n:'BB Band',v:'سفلي',s:'ارتداد',c:'var(--text2)'},{n:'ATR',v:'0.0062',s:'متوسط',c:'var(--text)'},
+  ]},
+  'GBP/USD':{dir:'sell',entry:1.2731,tp:1.2660,sl:1.2780,conf:76,ind:[
+    {n:'RSI(14)',v:'68.7',s:'بيع',c:'var(--r)'},{n:'MACD',v:'-0.0018',s:'هابط',c:'var(--r)'},
+    {n:'MA200',v:'1.2810',s:'أدناه',c:'var(--r)'},{n:'Stoch',v:'78.2',s:'تشبع شراء',c:'var(--text2)'},
+    {n:'BB Band',v:'علوي',s:'هبوط',c:'var(--r)'},{n:'ATR',v:'0.0084',s:'مرتفع',c:'var(--text)'},
+  ]},
+  'USD/JPY':{dir:'buy',entry:149.84,tp:150.50,sl:149.40,conf:71,ind:[
+    {n:'RSI(14)',v:'55.1',s:'محايد',c:'var(--text2)'},{n:'MACD',v:'+0.085',s:'صاعد',c:'var(--g)'},
+    {n:'MA200',v:'148.90',s:'أعلاه',c:'var(--g)'},{n:'Stoch',v:'52.3',s:'محايد',c:'var(--text2)'},
+    {n:'BB Band',v:'وسطي',s:'محايد',c:'var(--text2)'},{n:'ATR',v:'0.642',s:'عادي',c:'var(--text)'},
+  ]},
+  'XAU/USD':{dir:'buy',entry:2341.5,tp:2390.0,sl:2310.0,conf:88,ind:[
+    {n:'RSI(14)',v:'38.9',s:'شراء',c:'var(--g)'},{n:'MACD',v:'+1.24',s:'صاعد',c:'var(--g)'},
+    {n:'MA200',v:'2290.0',s:'أعلاه',c:'var(--g)'},{n:'Stoch',v:'22.1',s:'تشبع بيع',c:'var(--text2)'},
+    {n:'BB Band',v:'سفلي',s:'ارتداد',c:'var(--text2)'},{n:'ATR',v:'18.4',s:'مرتفع',c:'var(--text)'},
+  ]},
+  'AUD/USD':{dir:'buy',entry:0.6548,tp:0.6610,sl:0.6510,conf:79,ind:[
+    {n:'RSI(14)',v:'44.8',s:'شراء',c:'var(--g)'},{n:'MACD',v:'+0.0007',s:'صاعد',c:'var(--g)'},
+    {n:'MA200',v:'0.6490',s:'أعلاه',c:'var(--g)'},{n:'Stoch',v:'35.6',s:'تعافي',c:'var(--text2)'},
+    {n:'BB Band',v:'وسطي',s:'صاعد',c:'var(--g)'},{n:'ATR',v:'0.0041',s:'عادي',c:'var(--text)'},
+  ]},
+  'USD/CAD':{dir:'sell',entry:1.3612,tp:1.3550,sl:1.3650,conf:68,ind:[
+    {n:'RSI(14)',v:'61.2',s:'بيع',c:'var(--r)'},{n:'MACD',v:'-0.0009',s:'هابط',c:'var(--r)'},
+    {n:'MA200',v:'1.3680',s:'أدناه',c:'var(--r)'},{n:'Stoch',v:'65.4',s:'محايد',c:'var(--text2)'},
+    {n:'BB Band',v:'علوي',s:'هبوط',c:'var(--r)'},{n:'ATR',v:'0.0048',s:'منخفض',c:'var(--text)'},
+  ]},
+};
+const history=[
+  {pair:'EUR/USD',type:'buy',entry:'1.0820',tp:'1.0890',sl:'1.0780',res:'win',pip:'+70'},
+  {pair:'GBP/USD',type:'sell',entry:'1.2800',tp:'1.2720',sl:'1.2840',res:'win',pip:'+80'},
+  {pair:'XAU/USD',type:'buy',entry:'2310.0',tp:'2345.0',sl:'2295.0',res:'open',pip:'+35'},
+  {pair:'USD/JPY',type:'sell',entry:'150.50',tp:'149.80',sl:'150.90',res:'lose',pip:'-40'},
+  {pair:'AUD/USD',type:'buy',entry:'0.6520',tp:'0.6580',sl:'0.6490',res:'win',pip:'+60'},
+  {pair:'EUR/USD',type:'sell',entry:'1.0870',tp:'1.0810',sl:'1.0900',res:'open',pip:'-'},
+];
+const currencies=[
+  {name:'USD',s:78,c:'var(--b)'},{name:'EUR',s:65,c:'var(--g)'},
+  {name:'GBP',s:58,c:'#a78bfa'},{name:'JPY',s:42,c:'var(--y)'},
+  {name:'AUD',s:55,c:'var(--g)'},{name:'CAD',s:61,c:'#fb923c'},
+];
+let currentPair='EUR/USD';
+let imageBase64=null;
+
+function init(){
+  renderSbPairs();renderHistory();renderStrength();
+  updateSignal(currentPair);renderIndicators(currentPair);
+  drawChart();
+  setInterval(tickPrices,2500);
+}
+
+function renderSbPairs(){
+  document.getElementById('sb-pairs').innerHTML=pairs.map(p=>`
+    <div class="sb-pair" onclick="setPair(null,'${p.name}')">
+      <span class="sp-name">${p.name}</span>
+      <span class="sp-ch" style="color:${p.up?'var(--g)':'var(--r)'}">${p.ch}</span>
+    </div>`).join('');
+}
+
+function renderHistory(){
+  document.getElementById('history-rows').innerHTML=history.map(h=>`
+    <div class="h-row">
+      <div style="font-weight:700;color:var(--white);font-family:var(--mono);font-size:11px">${h.pair}</div>
+      <div><span class="badge ${h.type==='buy'?'b-buy':'b-sell'}">${h.type==='buy'?'BUY':'SELL'}</span></div>
+      <div style="font-family:var(--mono);font-size:10px">${h.entry}</div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--g)">${h.tp}</div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--r)">${h.sl}</div>
+      <div><span class="badge ${h.res==='win'?'b-win':h.res==='lose'?'b-lose':'b-open'}">${h.res==='win'?'ربح ✓':h.res==='lose'?'خسارة ✗':'مفتوح'}</span></div>
+      <div style="font-weight:700;color:${h.res==='win'?'var(--g)':h.res==='lose'?'var(--r)':'var(--y)'};font-family:var(--mono);font-size:10px">${h.pip}</div>
+    </div>`).join('');
+}
+
+function renderStrength(){
+  document.getElementById('cur-strength').innerHTML=currencies.map(c=>`
+    <div class="str-item">
+      <div class="str-row"><span>${c.name}</span><span style="color:${c.c}">${c.s}%</span></div>
+      <div class="str-bar"><div class="str-fill" style="width:0%;background:${c.c}" data-w="${c.s}"></div></div>
+    </div>`).join('');
+  setTimeout(()=>{
+    document.querySelectorAll('.str-fill').forEach(el=>{el.style.width=el.dataset.w+'%';});
+  },200);
+}
+
+function renderIndicators(pair){
+  document.getElementById('ind-grid').innerHTML=analysis[pair].ind.map(i=>`
+    <div class="ind-card">
+      <div class="ind-name">${i.n}</div>
+      <div class="ind-val" style="color:${i.c}">${i.v}</div>
+      <div class="ind-sig" style="color:${i.c}">${i.s}</div>
+    </div>`).join('');
+}
+
+function updateSignal(pair){
+  const a=analysis[pair];
+  const buy=a.dir==='buy';
+  document.getElementById('sig-card').className='sig-card '+(buy?'buy':'sell');
+  document.getElementById('sig-badge').className='sig-badge '+(buy?'buy':'sell');
+  document.getElementById('sig-badge').textContent=buy?'BUY':'SELL';
+  document.getElementById('sig-pair').textContent=pair;
+  document.getElementById('sig-meta').textContent=`قوة الإشارة: ${a.conf>=80?'عالية جداً':'متوسطة'} · H1 · AI ${a.conf}%`;
+  document.getElementById('lvl-e').textContent=a.entry;
+  document.getElementById('lvl-t').textContent=a.tp;
+  document.getElementById('lvl-s').textContent=a.sl;
+  document.getElementById('box-sub').textContent=`${pair} · H1 · ثقة AI: ${a.conf}%`;
+  document.getElementById('chart-price').textContent=a.entry;
+}
+
+function drawChart(){
+  const canvas=document.getElementById('chart');
+  const wrap=canvas.parentElement;
+  canvas.width=wrap.offsetWidth;canvas.height=wrap.offsetHeight;
+  const ctx=canvas.getContext('2d');
+  const a=analysis[currentPair];const buy=a.dir==='buy';
+  const base=a.entry;const pts=90;const data=[];
+  let price=base*(1-0.002);
+  for(let i=0;i<pts;i++){price+=(Math.random()-0.47)*base*0.0007;data.push(price);}
+  const mn=Math.min(...data)*.9997,mx=Math.max(...data)*1.0003;
+  const W=canvas.width,H=canvas.height,pd=10;
+  ctx.clearRect(0,0,W,H);
+  // Grid
+  ctx.strokeStyle='rgba(255,255,255,0.035)';ctx.lineWidth=.5;
+  for(let i=1;i<5;i++){const y=pd+(H-2*pd)*i/5;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  // Line
+  const lineColor=buy?'#00ff88':'#ff3860';
+  ctx.beginPath();
+  data.forEach((p,i)=>{
+    const x=pd+(W-2*pd)*i/(pts-1);
+    const y=H-pd-(p-mn)/(mx-mn)*(H-2*pd);
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle=lineColor;ctx.lineWidth=1.5;ctx.stroke();
+  // Fill
+  const grd=ctx.createLinearGradient(0,0,0,H);
+  grd.addColorStop(0,buy?'rgba(0,255,136,0.1)':'rgba(255,56,96,0.1)');
+  grd.addColorStop(1,'rgba(0,0,0,0)');
+  const lx=pd+(W-2*pd)*(pts-1)/(pts-1),ly=H-pd-(data[pts-1]-mn)/(mx-mn)*(H-2*pd);
+  ctx.lineTo(lx,H-pd);ctx.lineTo(pd,H-pd);ctx.closePath();
+  ctx.fillStyle=grd;ctx.fill();
+  // Dot
+  ctx.beginPath();ctx.arc(lx,ly,4,0,Math.PI*2);
+  ctx.fillStyle=lineColor;ctx.fill();
+  ctx.beginPath();ctx.arc(lx,ly,8,0,Math.PI*2);
+  ctx.fillStyle=buy?'rgba(0,255,136,0.2)':'rgba(255,56,96,0.2)';ctx.fill();
+}
+
+function tickPrices(){
+  pairs.forEach(p=>{const d=(Math.random()-.49)*.0004;p.price=(parseFloat(p.price)+d).toFixed(p.name.includes('JPY')?2:4);});
+  renderSbPairs();
+}
+
+// === INTERACTIONS ===
+function setPair(btn,name){
+  currentPair=name;
+  document.querySelectorAll('.pair-tab').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  else document.querySelectorAll('.pair-tab').forEach(b=>{if(b.textContent===name)b.classList.add('active');});
+  updateSignal(name);renderIndicators(name);drawChart();
+}
+function setTf(btn){document.querySelectorAll('.tf-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');drawChart();}
+function setNav(el){document.querySelectorAll('.hn-item').forEach(n=>n.classList.remove('active'));el.classList.add('active');}
+function setSbNav(el){document.querySelectorAll('.sb-item').forEach(n=>n.classList.remove('active'));el.classList.add('active');}
+function setMkt(btn){document.querySelectorAll('.mkt-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');showNotif('✓','تم التبديل: '+btn.textContent.trim());}
+
+function runAnalysis(){
+  const btn=document.getElementById('analyze-btn'),spin=document.getElementById('spin'),txt=document.getElementById('btn-txt');
+  btn.disabled=true;spin.style.display='block';txt.textContent='جاري التحليل...';
+  setTimeout(()=>{
+    spin.style.display='none';txt.textContent='🔍 تحليل بالذكاء الاصطناعي';btn.disabled=false;
+    const a=analysis[currentPair];
+    updateSignal(currentPair);renderIndicators(currentPair);drawChart();
+    history.unshift({pair:currentPair,type:a.dir,entry:String(a.entry),tp:String(a.tp),sl:String(a.sl),res:'open',pip:'-'});
+    renderHistory();
+    document.getElementById('s-total').textContent=parseInt(document.getElementById('s-total').textContent)+1;
+    document.getElementById('s-open').textContent=parseInt(document.getElementById('s-open').textContent)+1;
+    showNotif(a.dir==='buy'?'⬆️':'⬇️',`إشارة ${a.dir==='buy'?'شراء':'بيع'} ${currentPair} · ثقة ${a.conf}%`);
+  },2600);
+}
+
+function toggleFeat(el){
+  const tog=el.querySelector('.tog');toggleTog(tog);
+  const on=tog.classList.contains('on');
+  showNotif(on?'✓':'○',el.querySelector('.feat-name').textContent.trim()+' '+(on?'مفعّل':'معطّل'));
+}
+function toggleTog(tog){tog.classList.toggle('on');}
+function toggleAuto(tog){
+  toggleTog(tog);const on=tog.classList.contains('on');
+  const b=document.getElementById('auto-badge');
+  b.textContent=on?'مفعّل':'معطّل';
+  b.className='ac-badge '+(on?'on':'off');
+  showNotif(on?'⚡':'○','AI Auto Trading '+(on?'مفعّل':'معطّل'));
+}
+function selectPlan(card){document.querySelectorAll('.plan-card').forEach(c=>c.classList.remove('active'));card.classList.add('active');}
+function buyCredits(){const el=document.getElementById('credits');el.textContent=parseInt(el.textContent)+100;showNotif('✓','تمت إضافة 100 كريدت!');}
+function cycleVal(el,vals){const i=vals.indexOf(el.textContent);el.textContent=vals[(i+1)%vals.length];showNotif('⚙️','تم التغيير: '+el.textContent);}
+function showNotif(icon,text){
+  const n=document.getElementById('notif');
+  document.getElementById('notif-icon').textContent=icon;
+  document.getElementById('notif-text').textContent=text;
+  n.classList.add('show');setTimeout(()=>n.classList.remove('show'),3200);
+}
+
+// === IMAGE ANALYSIS ===
+function handleDrop(e){
+  e.preventDefault();document.getElementById('upload-zone').classList.remove('drag');
+  const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))loadImage(f);
+}
+function handleImage(e){const f=e.target.files[0];if(f)loadImage(f);}
+function loadImage(file){
+  const r=new FileReader();
+  r.onload=e=>{
+    imageBase64=e.target.result.split(',')[1];
+    const img=document.getElementById('preview-img');
+    img.src=e.target.result;img.style.display='block';
+    document.getElementById('analyze-img-wrap').style.display='block';
+    document.getElementById('ai-result').classList.remove('show');
+    showNotif('📸','تم رفع الصورة · اضغط تحليل!');
+  };r.readAsDataURL(file);
+}
+async function analyzeImage(){
+  if(!imageBase64){showNotif('⚠️','ارفع صورة أولاً');return;}
+  const btn=document.getElementById('analyze-img-btn'),spin=document.getElementById('img-spin'),txt=document.getElementById('img-btn-txt');
+  btn.disabled=true;spin.style.display='block';txt.textContent='جاري تحليل الشارت...';
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',max_tokens:1000,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:'image/jpeg',data:imageBase64}},
+          {type:'text',text:`أنت محلل فوركس خبير. حلل هذا الشارت وأعطني التحليل باللغة العربية بالتنسيق التالي بالضبط:\n\nSIGNAL: [BUY أو SELL]\nPAIR: [اسم الزوج]\nENTRY: [سعر الدخول]\nTP: [الهدف]\nSL: [وقف الخسارة]\nCONFIDENCE: [نسبة الثقة]\nTREND: [الاتجاه]\nPATTERN: [النمط]\nANALYSIS: [تحليل مفصل 3-4 جمل]`}
+        ]}]
+      })
+    });
+    const data=await res.json();
+    displayResult(data.content.map(i=>i.text||'').join(''));
+  }catch(e){
+    document.getElementById('result-content').innerHTML='<div style="color:var(--r)">⚠️ حدث خطأ، تحقق من الاتصال وحاول مجدداً.</div>';
+    document.getElementById('ai-result').classList.add('show');
+  }
+  spin.style.display='none';txt.textContent='🧠 تحليل الصورة بالذكاء الاصطناعي';btn.disabled=false;
+}
+function displayResult(text){
+  const get=k=>{const m=text.match(new RegExp(k+':\\s*(.+)'));return m?m[1].trim():'-';};
+  const signal=get('SIGNAL'),buy=signal.includes('BUY');
+  document.getElementById('result-content').innerHTML=`
+    <div class="result-sig ${buy?'rs-buy':'rs-sell'}">${buy?'⬆️ BUY':'⬇️ SELL'}</div>
+    <div class="result-row"><span class="rr-l">الزوج</span><span class="rr-v">${get('PAIR')}</span></div>
+    <div class="result-row"><span class="rr-l">الدخول</span><span class="rr-v" style="color:var(--white)">${get('ENTRY')}</span></div>
+    <div class="result-row"><span class="rr-l">الهدف</span><span class="rr-v" style="color:var(--g)">${get('TP')}</span></div>
+    <div class="result-row"><span class="rr-l">الوقف</span><span class="rr-v" style="color:var(--r)">${get('SL')}</span></div>
+    <div class="result-row"><span class="rr-l">الثقة</span><span class="rr-v">${get('CONFIDENCE')}</span></div>
+    <div class="result-row"><span class="rr-l">الاتجاه</span><span class="rr-v">${get('TREND')}</span></div>
+    <div class="result-row"><span class="rr-l">النمط</span><span class="rr-v">${get('PATTERN')}</span></div>
+    <div style="margin-top:10px;padding:12px;background:var(--bg4);border-radius:var(--rad);font-size:12px;line-height:1.9;color:var(--text2);">
+      <strong style="color:var(--white);display:block;margin-bottom:5px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;">📋 التحليل:</strong>
+      ${get('ANALYSIS')}
+    </div>`;
+  document.getElementById('ai-result').classList.add('show');
+  showNotif('✓','تم التحليل بنجاح!');
+}
+
+window.addEventListener('load',init);
+window.addEventListener('resize',drawChart);
+</script>
+</body>
+</html>
